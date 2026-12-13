@@ -2,6 +2,13 @@
 
 ## Commands
 
+Use the global version option to print the installed application version:
+
+```bash
+mp3-tags --version
+mp3-tags -V
+```
+
 ### `show`
 
 ```bash
@@ -61,6 +68,8 @@ mp3-tags list-fields
 ```bash
 mp3-tags version
 ```
+
+The `version` subcommand remains available as an alternative.
 
 ## Exit codes
 

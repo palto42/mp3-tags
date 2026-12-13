@@ -343,6 +343,13 @@ long-option words: `--output-format/-f`, `--dry-run/-d`, `--backup/-b`,
 `--genre-separator/-g`. `show` may retain `--json/-j` as a compatibility
 shortcut. Shortcuts need only be unique within their command.
 
+Mandatory options:
+
+```text
+--help, -h
+--version, -V
+```
+
 ### Exit codes
 
 ```text

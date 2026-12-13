@@ -51,6 +51,15 @@ def test_list_fields_and_version() -> None:
     assert version.stdout.strip()
 
 
+@pytest.mark.parametrize("option", ["--version", "-V"])
+def test_global_version_option(option: str) -> None:
+    from importlib.metadata import version
+
+    result = runner.invoke(app, [option])
+    assert result.exit_code == 0
+    assert result.stdout.strip() == version("mp3-tags")
+
+
 def test_batch_directory_continues_after_bad_file(tmp_path: Path) -> None:
     good = tmp_path / "good.mp3"
     bad = tmp_path / "bad.mp3"

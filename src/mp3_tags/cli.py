@@ -16,7 +16,20 @@ from .fields import SUPPORTED_FIELDS
 from .operations import add_tag, convert_genres, remove_tag, set_tag, show_tags
 from .output import format_tag_info_json, format_tag_info_text
 
-app = typer.Typer(help="Safely inspect and modify MP3 ID3 metadata.", no_args_is_help=True)
+app = typer.Typer(
+    help="Safely inspect and modify MP3 ID3 metadata.",
+    no_args_is_help=True,
+    context_settings={"help_option_names": ["-h", "--help"]},
+)
+
+
+def _version_callback(value: bool) -> bool:
+    if value:
+        from importlib.metadata import version
+
+        typer.echo(version("mp3-tags"))
+        raise typer.Exit()
+    return value
 
 
 def _exit_code(exc: Mp3TagsError) -> int:
@@ -275,5 +288,16 @@ def version_command() -> None:
 
 
 @app.callback()
-def callback() -> None:
+def callback(
+    show_version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-V",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show the application version and exit.",
+        ),
+    ] = False,
+) -> None:
     pass
