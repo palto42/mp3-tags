@@ -1,9 +1,6 @@
 # MP3 Tag Manager
 
 ![python version](https://img.shields.io/badge/python-3.12+-blue.svg)
-<!-- [![PyPI](https://img.shields.io/pypi/v/mp3-tags)](https://pypi.org/project/mp3-tags) -->
-[![Build status](https://img.shields.io/github/actions/workflow/status/palto42/mp3-tags/main.yml?branch=main)](https://github.com/palto42/mp3-tags/actions/workflows/main.yml?query=branch%3Amain)
-<!-- [![codecov](https://codecov.io/gh/palto42/mp3-tags/graph/badge.svg?token=I0TFAE5539)](https://codecov.io/gh/palto42/mp3-tags) -->
 [![Commit activity](https://img.shields.io/github/commit-activity/m/palto42/mp3-tags)](https://img.shields.io/github/commit-activity/m/palto42/mp3-tags)
 [![License](https://img.shields.io/github/license/palto42/mp3-tags)](https://img.shields.io/github/license/palto42/mp3-tags)
 
