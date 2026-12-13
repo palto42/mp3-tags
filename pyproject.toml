@@ -1,0 +1,73 @@
+[project]
+name = "mp3-tags"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{name = "Matthias Homann", email = "palto@mailbox.org"}]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+mp3-tags = "mp3_tags:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+
+[tool.ty.environment]
+python = "./.venv"
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+fix = true
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+ignore = [
+  # LineTooLong
+  "E501", # DoNotAssignLambda
+  "E731",
+]
+select = [
+  # flake8-2020
+  "YTT", # flake8-bandit
+  "S", # flake8-bugbear
+  "B", # flake8-builtins
+  "A", # flake8-comprehensions
+  "C4", # flake8-debugger
+  "T10", # flake8-simplify
+  "SIM", # isort
+  "I", # mccabe
+  "C90", # pycodestyle
+  "E",
+  "W", # pyflakes
+  "F", # pygrep-hooks
+  "PGH", # pyupgrade
+  "UP", # ruff
+  "RUF", # tryceratops
+  "TRY",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.ruff.format]
+preview = true
+
+[tool.coverage.report]
+skip_empty = true
+exclude_lines = [
+  "if __name__ == .__main__.:",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
