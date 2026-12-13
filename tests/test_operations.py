@@ -4,7 +4,7 @@ import pytest
 from mutagen.id3 import ID3
 
 from mp3_tags.exceptions import SafeWriteError, UsageError
-from mp3_tags.operations import add_tag, remove_tag, set_tag, show_tags
+from mp3_tags.operations import add_tag, convert_genres, remove_tag, set_tag, show_tags
 
 
 def audio_payload(path: Path) -> bytes:
@@ -49,7 +49,7 @@ def test_add_duplicate_case_insensitive_and_allow_duplicate(mp3_v4: Path) -> Non
 
     changed = add_tag(mp3_v4, "genre", "Electronic", allow_duplicate=True)
     assert changed.changed
-    assert "Electronic" in ID3(mp3_v4)["TCON"].text
+    assert ID3(mp3_v4)["TCON"].text == ["Electronic;Test;Electronic"]
 
 
 def test_add_rejects_single_value(mp3_v4: Path) -> None:
@@ -111,3 +111,85 @@ def test_remove_dry_run_backup_and_missing_frame(mp3_v4: Path) -> None:
     assert remove_tag(mp3_v4, "genre", backup=True).changed
     assert mp3_v4.with_name(mp3_v4.name + ".bak").is_file()
     assert not remove_tag(mp3_v4, "genre").changed
+
+
+def test_nextcloud_semicolon_genres(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock;Electronic"])
+    tag.save(mp3_v4)
+
+    assert not add_tag(mp3_v4, "genre", "electronic").changed
+    assert add_tag(mp3_v4, "genre", "Jazz").changed
+
+    genres = ID3(mp3_v4)["TCON"].text
+    assert genres == ["Rock;Electronic;Jazz"]
+
+    assert remove_tag(mp3_v4, "genre", value="Electronic").changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock;Jazz"]
+
+
+def test_legacy_slash_genres_are_preserved(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+
+    assert add_tag(mp3_v4, "genre", "Electronic").changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock/Jazz/Electronic"]
+
+    assert remove_tag(mp3_v4, "genre", value="Jazz").changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock/Electronic"]
+
+
+def test_plain_genres_use_semicolon_when_added(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock"])
+    tag.save(mp3_v4)
+
+    assert add_tag(mp3_v4, "genre", "Electronic").changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock;Electronic"]
+
+
+def test_convert_genre_separator_defaults_to_semicolon(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+
+    result = convert_genres(mp3_v4, "/", ";")
+    assert result.changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock;Jazz"]
+
+
+def test_convert_genre_separator_custom_target(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock;Jazz"])
+    tag.save(mp3_v4)
+
+    result = convert_genres(mp3_v4, ";", "|")
+    assert result.changed
+    assert ID3(mp3_v4)["TCON"].text == ["Rock|Jazz"]
+
+
+def test_convert_genre_separator_dry_run_and_no_match(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+    before = mp3_v4.read_bytes()
+    assert convert_genres(mp3_v4, "/", dry_run=True).changed
+    assert mp3_v4.read_bytes() == before
+
+    unchanged = convert_genres(mp3_v4, "-", ";")
+    assert not unchanged.changed
+
+
+def test_convert_genre_separator_validation_and_backup(mp3_v4: Path) -> None:
+    from mp3_tags.exceptions import UsageError
+
+    with pytest.raises(UsageError):
+        convert_genres(mp3_v4, " ")
+    with pytest.raises(UsageError):
+        convert_genres(mp3_v4, "/", " ")
+
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+    assert convert_genres(mp3_v4, "/", ";", backup=True).changed

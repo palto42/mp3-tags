@@ -31,6 +31,16 @@ Options include `--allow-duplicate`, `--dry-run`, `--backup`, `--force`,
 mp3-tags remove <path-or-glob-or-directory>... <field> [--value <value>] [options]
 ```
 
+### `convert-genres`
+
+```bash
+mp3-tags convert-genres <path-or-glob-or-directory>... --from-separator <source> [--genre-separator <target>]
+```
+
+`--from-separator` is required. `--genre-separator` defaults to `;`.
+The command also supports `--dry-run`, `--backup`, `--force`, `--recursive`,
+and `--fail-fast`.
+
 ### `list-fields`
 
 ```bash

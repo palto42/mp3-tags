@@ -154,6 +154,30 @@ For fields that are inherently single-valued (for example, title), `add`
 must fail with a clear error unless the user explicitly selects a
 documented append mode. Do not concatenate values silently.
 
+#### Nextcloud Music genre compatibility
+
+- Use semicolon (`;`) as the preferred delimiter for
+  multiple genres stored in a single TCON text value.
+- Preserve existing genre values when adding another genre.
+- Avoid duplicate genres (case-insensitive comparison).
+- Do not use commas or spaces as genre delimiters.
+- Support slash (`/`) as an optional legacy delimiter.
+- Do not automatically convert existing slash-separated values.
+- Preserve the original genre representation unless explicitly modified.
+- Provide an explicit genre-separator conversion operation:
+  `mp3tag convert-genres <paths> --from-separator <source> [--genre-separator <target>]`.
+- `--from-separator` specifies the source separator and is required.
+- `--genre-separator` specifies the target separator and defaults to `;`.
+- Conversion must replace only the TCON genre delimiter and preserve
+  unrelated metadata.
+- Use exact string matching for separators; do not infer comma or space
+  delimiters. Whitespace-only source or target separators are invalid.
+- Conversion must preserve existing genre spelling and, unless explicitly
+  replacing duplicates, preserve duplicate values.
+- The operation must support dry-run, backup, recursive discovery,
+  fail-fast, and existing batch result reporting.
+- Verify behavior with Nextcloud Music integration tests.
+
 ### FR-04: Remove a tag
 
 Support removing a whole frame and, for multi-value frames, removing a
@@ -288,6 +312,7 @@ mp3tag
 ├── set <path> <field> <value>
 ├── add <path> <field> <value>
 ├── remove <path> <field>
+├── convert-genres <paths> --from-separator <source> [--genre-separator <target>]
 ├── list-fields
 └── version
 ```
@@ -303,6 +328,8 @@ Suggested options:
 --fail-fast
 --output-format [text|json]
 --id3-version [preserve|2.3|2.4]
+--from-separator <source>
+--genre-separator <target> (default: ;)
 ```
 
 Do not implement an option unless its behavior is clearly defined and

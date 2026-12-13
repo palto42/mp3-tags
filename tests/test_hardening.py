@@ -2,13 +2,24 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mutagen.id3 import ID3
+from mutagen.id3 import ID3, TCON
 from typer.testing import CliRunner
 
 from mp3_tags.cli import app
 from mp3_tags.exceptions import PathValidationError, SafeWriteError, UnsupportedOperationError, UsageError
 from mp3_tags.fields import resolve_field
-from mp3_tags.id3_backend import _text_values, add_frame, id3_version, load_tag, remove_frame, set_frame
+from mp3_tags.id3_backend import (
+    _genre_style,
+    _remove_genre,
+    _store_genres,
+    _text_values,
+    add_frame,
+    convert_genre_separator,
+    id3_version,
+    load_tag,
+    remove_frame,
+    set_frame,
+)
 from mp3_tags.models import FrameInfo, TagInfo
 from mp3_tags.operations import add_tag, remove_tag, set_tag, show_tags
 from mp3_tags.output import format_tag_info_json, format_tag_info_text
@@ -176,3 +187,53 @@ def test_backup_force_and_atomic_failure(tmp_path: Path, mp3_v4: Path) -> None:
     assert target.read_bytes() == mp3_v4.read_bytes()
     result = runner.invoke(app, ["remove", str(mp3_v4), "genre"])
     assert result.exit_code == 0
+
+
+def test_genre_storage_helper_branches(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    genre = resolve_field("genre")
+
+    assert _genre_style(["Rock;Jazz"]) == (";", ["Rock", "Jazz"])
+    assert _genre_style(["Rock/Jazz"]) == ("/", ["Rock", "Jazz"])
+    assert _genre_style(["Rock", "Jazz"]) == (";", ["Rock", "Jazz"])
+
+    _store_genres(tag, genre, "native", ["Rock", "Jazz"])
+    assert tag["TCON"].text == ["Rock", "Jazz"]
+    _store_genres(tag, genre, ";", ["Rock", "Jazz"])
+    assert tag["TCON"].text == ["Rock;Jazz"]
+
+    assert not _remove_genre(tag, genre, "Missing")
+    assert _remove_genre(tag, genre, "Rock")
+    assert tag["TCON"].text == ["Jazz"]
+
+
+def test_genre_remove_empty_native_and_missing_frame(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+    genre = resolve_field("genre")
+
+    tag["TCON"] = TCON(encoding=3, text=["Native"])
+    tag.save(mp3_v4)
+    assert _remove_genre(tag, genre, "Native")
+    assert "TCON" not in tag
+
+    assert not _remove_genre(tag, genre, "Rock")
+
+    tag["TCON"] = TCON(encoding=3, text=["Rock;Jazz"])
+    assert not _remove_genre(tag, genre, "Missing")
+    assert _remove_genre(tag, genre, "Jazz")
+    assert tag["TCON"].text == ["Rock"]
+
+
+def test_convert_genre_separator_direct_branches(mp3_v4: Path) -> None:
+    tag = ID3(mp3_v4)
+
+    assert convert_genre_separator(tag, ";", ";") is False
+    tag["TCON"] = TCON(encoding=3, text=["Rock/Jazz"])
+    assert convert_genre_separator(tag, "/", ";") is True
+    assert tag["TCON"].text == ["Rock;Jazz"]
+
+    del tag["TCON"]
+    assert convert_genre_separator(tag, "/", ";") is False
+
+    tag["TCON"] = TCON(encoding=3, text=["Rock", "Jazz"])
+    assert convert_genre_separator(tag, "-", ";") is False

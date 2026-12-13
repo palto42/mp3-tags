@@ -4,6 +4,7 @@ from .exceptions import UsageError
 from .fields import resolve_field
 from .id3_backend import (
     add_frame,
+    convert_genre_separator,
     id3_version,
     inspect_tag,
     load_tag,
@@ -96,3 +97,37 @@ def remove_tag(
         create_backup(path, force=force)
     atomic_replace(path, tag, id3_version(tag))
     return MutationResult(str(path), True, f"Removed {definition.alias}")
+
+
+def convert_genres(
+    path: Path,
+    from_separator: str,
+    to_separator: str = ";",
+    *,
+    dry_run: bool = False,
+    backup: bool = False,
+    force: bool = False,
+) -> MutationResult:
+    validate_mp3(path, for_write=not dry_run)
+    if not from_separator or not from_separator.strip():
+        raise UsageError()
+    if not to_separator or not to_separator.strip():
+        raise UsageError()
+    tag = load_tag(path)
+    changed = convert_genre_separator(tag, from_separator, to_separator)
+    if not changed:
+        return MutationResult(str(path), False, "Genre separator unchanged")
+    if dry_run:
+        return MutationResult(
+            str(path),
+            True,
+            f"Would convert genre separator {from_separator!r} to {to_separator!r}",
+        )
+    if backup:
+        create_backup(path, force=force)
+    atomic_replace(path, tag, id3_version(tag))
+    return MutationResult(
+        str(path),
+        True,
+        f"Converted genre separator {from_separator!r} to {to_separator!r}",
+    )

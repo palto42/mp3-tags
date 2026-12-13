@@ -114,3 +114,56 @@ def test_package_main_entry() -> None:
 
     with pytest.raises(SystemExit):
         mp3_tags.main()
+
+
+def test_convert_genres_cli_defaults_and_custom_target(mp3_v4: Path) -> None:
+    from mutagen.id3 import ID3
+
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+
+    default_result = runner.invoke(
+        app,
+        ["convert-genres", str(mp3_v4), "--from-separator", "/"],
+    )
+    assert default_result.exit_code == 0
+    assert ID3(mp3_v4)["TCON"].text == ["Rock;Jazz"]
+
+    custom_result = runner.invoke(
+        app,
+        [
+            "convert-genres",
+            str(mp3_v4),
+            "--from-separator",
+            ";",
+            "--genre-separator",
+            "|",
+        ],
+    )
+    assert custom_result.exit_code == 0
+    assert ID3(mp3_v4)["TCON"].text == ["Rock|Jazz"]
+
+
+def test_convert_genres_cli_requires_source_separator(mp3_v4: Path) -> None:
+    result = runner.invoke(app, ["convert-genres", str(mp3_v4)])
+    assert result.exit_code != 0
+
+
+def test_convert_genres_cli_dry_run_and_fail_fast(tmp_path: Path) -> None:
+    good = tmp_path / "good.mp3"
+    bad = tmp_path / "bad.mp3"
+    good.write_bytes((Path(__file__).parent / "fixtures" / "project-tone.mp3").read_bytes())
+    bad.write_bytes(b"not mp3")
+
+    dry = runner.invoke(
+        app,
+        ["convert-genres", str(good), "--from-separator", "/", "--dry-run"],
+    )
+    assert dry.exit_code == 0
+
+    batch = runner.invoke(
+        app,
+        ["convert-genres", str(tmp_path), "--from-separator", "/", "--fail-fast"],
+    )
+    assert batch.exit_code in (1, 4, 5)

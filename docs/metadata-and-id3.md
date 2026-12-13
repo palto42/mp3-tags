@@ -28,6 +28,21 @@ not invent semicolon-based encoding. Duplicate detection is case-insensitive.
 
 Third-party player behavior remains outside the application's control.
 
+## Nextcloud Music genre compatibility
+
+For `TCON`, semicolon is the preferred delimiter when adding genres:
+`Rock;Electronic`. Existing slash-separated values such as `Rock/Jazz` are
+treated as legacy values and remain slash-separated when modified. The
+application does not automatically convert slash-separated values to
+semicolons.
+
+Use `convert-genres --from-separator <source>` for an explicit conversion.
+The target is `--genre-separator` and defaults to `;`. Only the TCON genre
+frame is modified, and unrelated metadata is preserved.
+
+Duplicate detection is case-insensitive and delimiters are not inferred from
+commas or spaces. Setting a genre remains an exact frame value operation.
+
 ## Preservation
 
 Mutations identify one requested frame and preserve unrelated frames. Artwork,

@@ -55,6 +55,48 @@ def _text_values(frame: object) -> tuple[str, ...]:
     return ()
 
 
+def _genre_style(values: list[str]) -> tuple[str, list[str]]:
+    joined = ";".join(values)
+    if ";" in joined:
+        return ";", [item.strip() for value in values for item in value.split(";") if item.strip()]
+    if "/" in joined:
+        return "/", [item.strip() for value in values for item in value.split("/") if item.strip()]
+    if len(values) > 1:
+        return ";", [item.strip() for item in values if item.strip()]
+    return ";", [item.strip() for item in values if item.strip()]
+
+
+def _store_genres(tag: ID3, definition: FieldDefinition, style: str, genres: list[str]) -> None:
+    frame_class = Frames[definition.frame_id]
+    if style == "native":
+        tag[definition.frame_id] = frame_class(encoding=3, text=genres)
+    else:
+        tag[definition.frame_id] = frame_class(encoding=3, text=[style.join(genres)])
+
+
+def convert_genre_separator(tag: ID3, from_separator: str, to_separator: str) -> bool:
+    if from_separator == to_separator:
+        return False
+    frame = tag.get("TCON")
+    if frame is None:
+        return False
+    existing = list(_text_values(frame))
+    converted: list[str] = []
+    changed = False
+    for text_value in existing:
+        if from_separator not in text_value:
+            converted.append(text_value)
+            continue
+        parts = [part.strip() for part in text_value.split(from_separator)]
+        converted.append(to_separator.join(part for part in parts if part))
+        changed = True
+    if not changed:
+        return False
+    frame_class = Frames["TCON"]
+    tag["TCON"] = frame_class(encoding=3, text=converted)
+    return True
+
+
 def inspect_tag(path: Path) -> TagInfo:
     validate_mp3(path)
     tag = load_tag(path)
@@ -107,6 +149,17 @@ def set_frame(tag: ID3, definition: FieldDefinition, value: str) -> bool:
     return True
 
 
+def _add_genre(tag: ID3, definition: FieldDefinition, value: str, allow_duplicate: bool) -> bool:
+    frame = tag.get(definition.frame_id)
+    existing = list(_text_values(frame)) if frame is not None else []
+    style, genres = _genre_style(existing)
+    if not allow_duplicate and any(item.casefold() == value.strip().casefold() for item in genres):
+        return False
+    genres.append(value.strip())
+    _store_genres(tag, definition, style, genres)
+    return True
+
+
 def add_frame(tag: ID3, definition: FieldDefinition, value: str, allow_duplicate: bool = False) -> bool:
     if definition.cardinality == "single":
         raise UsageError()
@@ -127,6 +180,8 @@ def add_frame(tag: ID3, definition: FieldDefinition, value: str, allow_duplicate
         existing.append(USLT(encoding=3, lang="eng", desc="", text=value))
         tag.setall(definition.frame_id, existing)
         return True
+    if definition.frame_id == "TCON":
+        return _add_genre(tag, definition, value, allow_duplicate)
     frame = tag.get(definition.frame_id)
     existing = list(_text_values(frame)) if frame is not None else []
     if not allow_duplicate and any(item.casefold() == value.casefold() for item in existing):
@@ -177,6 +232,31 @@ def _remove_text(tag: ID3, definition: FieldDefinition, value: str) -> bool:
     return True
 
 
+def _remove_genre(tag: ID3, definition: FieldDefinition, value: str) -> bool:
+    frame = tag.get(definition.frame_id)
+    if frame is None:
+        return False
+    existing = list(_text_values(frame))
+    joined = ";".join(existing)
+    if ";" in joined:
+        style = ";"
+        genres = [item.strip() for item in existing for item in item.split(";") if item.strip()]
+    elif "/" in joined:
+        style = "/"
+        genres = [item.strip() for item in existing for item in item.split("/") if item.strip()]
+    else:
+        style = "native"
+        genres = [item.strip() for item in existing if item.strip()]
+    remaining = [item for item in genres if item.casefold() != value.strip().casefold()]
+    if len(remaining) == len(genres):
+        return False
+    if not remaining:
+        del tag[definition.frame_id]
+        return True
+    _store_genres(tag, definition, style, remaining)
+    return True
+
+
 def remove_frame(tag: ID3, definition: FieldDefinition, value: str | None) -> bool:
     if definition.kind in ("comment", "lyrics"):
         return _remove_special(tag, definition, value)
@@ -185,4 +265,6 @@ def remove_frame(tag: ID3, definition: FieldDefinition, value: str | None) -> bo
             return False
         del tag[definition.frame_id]
         return True
+    if definition.frame_id == "TCON":
+        return _remove_genre(tag, definition, value)
     return _remove_text(tag, definition, value)

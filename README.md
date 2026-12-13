@@ -18,6 +18,7 @@ uv run mp3-tags show song.mp3 --json
 uv run mp3-tags set song.mp3 title "New title"
 uv run mp3-tags add song.mp3 genre "Electronic"
 uv run mp3-tags remove song.mp3 genre --value "Electronic"
+uv run mp3-tags convert-genres song.mp3 --from-separator "/"
 uv run mp3-tags set song.mp3 genre "Electronic" --dry-run --backup
 uv run mp3-tags set ./music --recursive genre "Electronic"
 ```

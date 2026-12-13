@@ -26,6 +26,20 @@ Duplicates are detected case-insensitively. Use `--allow-duplicate` to permit
 an intentional duplicate. Adding to a single-value field such as `title`
 returns an error.
 
+For Nextcloud-compatible genre tags, multiple genres are stored with
+semicolons, for example `Rock;Electronic`. Existing legacy slash-separated
+genres remain slash-separated during add/remove operations.
+
+## Convert genre separators
+
+```bash
+mp3-tags convert-genres song.mp3 --from-separator "/"
+mp3-tags convert-genres "./music/*.mp3" --from-separator "/" --genre-separator ";"
+mp3-tags convert-genres ./music --recursive --from-separator "/" --genre-separator "|"
+```
+
+The target separator defaults to `;` when `--genre-separator` is omitted.
+
 ## Remove a field or value
 
 ```bash

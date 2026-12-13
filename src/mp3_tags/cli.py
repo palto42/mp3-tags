@@ -13,7 +13,7 @@ from .exceptions import (
     UsageError,
 )
 from .fields import SUPPORTED_FIELDS
-from .operations import add_tag, remove_tag, set_tag, show_tags
+from .operations import add_tag, convert_genres, remove_tag, set_tag, show_tags
 from .output import format_tag_info_json, format_tag_info_text
 
 app = typer.Typer(help="Safely inspect and modify MP3 ID3 metadata.", no_args_is_help=True)
@@ -140,6 +140,57 @@ def remove_command(
         recursive=recursive,
         fail_fast=fail_fast,
     )
+
+
+@app.command("convert-genres")
+def convert_genres_command(
+    paths: Annotated[
+        list[str],
+        typer.Argument(help="MP3 file, glob, or directory"),
+    ],
+    from_separator: Annotated[
+        str,
+        typer.Option("--from-separator", help="Source genre separator"),
+    ],
+    genre_separator: Annotated[
+        str,
+        typer.Option("--genre-separator", help="Target genre separator"),
+    ] = ";",
+    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    backup: Annotated[bool, typer.Option("--backup")] = False,
+    force: Annotated[bool, typer.Option("--force")] = False,
+    recursive: Annotated[bool, typer.Option("--recursive")] = False,
+    fail_fast: Annotated[bool, typer.Option("--fail-fast")] = False,
+) -> None:
+    if not from_separator or not from_separator.strip():
+        raise typer.Exit(2)
+    if not genre_separator or not genre_separator.strip():
+        raise typer.Exit(2)
+    failed = False
+    try:
+        files = discover_files(paths, recursive=recursive)
+    except Mp3TagsError as exc:
+        _show_error(exc)
+        raise typer.Exit(_exit_code(exc)) from exc
+    for path in files:
+        try:
+            result = convert_genres(
+                path,
+                from_separator,
+                genre_separator,
+                dry_run=dry_run,
+                backup=backup,
+                force=force,
+            )
+            status = "OK" if result.changed else "UNCHANGED"
+            typer.echo(f"{status}: {path}: {result.message}")
+        except Mp3TagsError as exc:
+            failed = True
+            typer.echo(f"Error: {path}: {exc}", err=True)
+            if fail_fast:
+                raise typer.Exit(_exit_code(exc)) from exc
+    if failed:
+        raise typer.Exit(1)
 
 
 def _run_mutation(
