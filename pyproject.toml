@@ -1,6 +1,6 @@
 [project]
 name = "mp3-tags"
-version = "0.1.1"
+version = "0.1.2"
 description = "Add your description here"
 readme = "README.md"
 authors = [{name = "Matthias Homann", email = "palto@mailbox.org"}]

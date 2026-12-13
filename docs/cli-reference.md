@@ -5,8 +5,11 @@
 ### `show`
 
 ```bash
-mp3-tags show <mp3-file> [--json]
+mp3-tags show <mp3-file> [--output-format text|json] [--json]
 ```
+
+`--output-format` has shortcut `-f`. `--json` remains available with shortcut
+`-j` for compatibility.
 
 ### `set`
 
@@ -14,7 +17,8 @@ mp3-tags show <mp3-file> [--json]
 mp3-tags set <path-or-glob-or-directory>... <field> <value> [options]
 ```
 
-Options: `--dry-run`, `--backup`, `--force`, `--recursive`, `--fail-fast`.
+Options: `--dry-run` (`-d`), `--backup` (`-b`), `--force` (`-f`),
+`--recursive` (`-r`), and `--fail-fast` (`-F`).
 
 ### `add`
 
@@ -22,8 +26,9 @@ Options: `--dry-run`, `--backup`, `--force`, `--recursive`, `--fail-fast`.
 mp3-tags add <path-or-glob-or-directory>... <field> <value> [options]
 ```
 
-Options include `--allow-duplicate`, `--dry-run`, `--backup`, `--force`,
-`--recursive`, and `--fail-fast`.
+Options include `--allow-duplicate` (`-a`), `--dry-run` (`-d`),
+`--backup` (`-b`), `--force` (`-f`), `--recursive` (`-r`), and
+`--fail-fast` (`-F`).
 
 ### `remove`
 
@@ -31,15 +36,19 @@ Options include `--allow-duplicate`, `--dry-run`, `--backup`, `--force`,
 mp3-tags remove <path-or-glob-or-directory>... <field> [--value <value>] [options]
 ```
 
+`--value` has shortcut `-v`. Other options are `--dry-run` (`-d`),
+`--backup` (`-b`), `--force` (`-f`), `--recursive` (`-r`), and
+`--fail-fast` (`-F`).
+
 ### `convert-genres`
 
 ```bash
 mp3-tags convert-genres <path-or-glob-or-directory>... --from-separator <source> [--genre-separator <target>]
 ```
 
-`--from-separator` is required. `--genre-separator` defaults to `;`.
-The command also supports `--dry-run`, `--backup`, `--force`, `--recursive`,
-and `--fail-fast`.
+`--from-separator` (`-s`) is required. `--genre-separator` (`-g`) defaults
+to `;`. The command also supports `--dry-run` (`-d`), `--backup` (`-b`),
+`--force` (`-f`), `--recursive` (`-r`), and `--fail-fast` (`-F`).
 
 ### `list-fields`
 

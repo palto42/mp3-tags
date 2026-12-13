@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -40,14 +40,22 @@ def _show_error(exc: Mp3TagsError) -> None:
 @app.command("show")
 def show_command(
     path: Annotated[Path, typer.Argument(help="MP3 file to inspect")],
-    json_output: Annotated[bool, typer.Option("--json", help="Print machine-readable JSON")] = False,
+    output_format: Annotated[
+        Literal["text", "json"],
+        typer.Option("--output-format", "-f", help="Output format"),
+    ] = "text",
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", "-j", help="Print machine-readable JSON"),
+    ] = False,
 ) -> None:
     try:
         info = show_tags(path)
     except Mp3TagsError as exc:
         _show_error(exc)
         raise typer.Exit(_exit_code(exc)) from exc
-    typer.echo(format_tag_info_json(info) if json_output else format_tag_info_text(info))
+    use_json = json_output or output_format == "json"
+    typer.echo(format_tag_info_json(info) if use_json else format_tag_info_text(info))
 
 
 @app.command("set")
@@ -56,11 +64,11 @@ def set_command(
         list[str],
         typer.Argument(help="MP3 paths, then field and value"),
     ],
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-    backup: Annotated[bool, typer.Option("--backup")] = False,
-    force: Annotated[bool, typer.Option("--force")] = False,
-    recursive: Annotated[bool, typer.Option("--recursive")] = False,
-    fail_fast: Annotated[bool, typer.Option("--fail-fast")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", "-d")] = False,
+    backup: Annotated[bool, typer.Option("--backup", "-b")] = False,
+    force: Annotated[bool, typer.Option("--force", "-f")] = False,
+    recursive: Annotated[bool, typer.Option("--recursive", "-r")] = False,
+    fail_fast: Annotated[bool, typer.Option("--fail-fast", "-F")] = False,
 ) -> None:
     if len(arguments) < 3:
         raise typer.Exit(2)
@@ -86,12 +94,15 @@ def add_command(
         list[str],
         typer.Argument(help="MP3 paths, then field and value"),
     ],
-    allow_duplicate: Annotated[bool, typer.Option("--allow-duplicate", help="Allow duplicate values")] = False,
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-    backup: Annotated[bool, typer.Option("--backup")] = False,
-    force: Annotated[bool, typer.Option("--force")] = False,
-    recursive: Annotated[bool, typer.Option("--recursive")] = False,
-    fail_fast: Annotated[bool, typer.Option("--fail-fast")] = False,
+    allow_duplicate: Annotated[
+        bool,
+        typer.Option("--allow-duplicate", "-a", help="Allow duplicate values"),
+    ] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", "-d")] = False,
+    backup: Annotated[bool, typer.Option("--backup", "-b")] = False,
+    force: Annotated[bool, typer.Option("--force", "-f")] = False,
+    recursive: Annotated[bool, typer.Option("--recursive", "-r")] = False,
+    fail_fast: Annotated[bool, typer.Option("--fail-fast", "-F")] = False,
 ) -> None:
     if len(arguments) < 3:
         raise typer.Exit(2)
@@ -118,12 +129,12 @@ def remove_command(
         list[str],
         typer.Argument(help="MP3 paths and field"),
     ],
-    value: Annotated[str | None, typer.Option("--value", help="Remove only this value")] = None,
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-    backup: Annotated[bool, typer.Option("--backup")] = False,
-    force: Annotated[bool, typer.Option("--force")] = False,
-    recursive: Annotated[bool, typer.Option("--recursive")] = False,
-    fail_fast: Annotated[bool, typer.Option("--fail-fast")] = False,
+    value: Annotated[str | None, typer.Option("--value", "-v", help="Remove only this value")] = None,
+    dry_run: Annotated[bool, typer.Option("--dry-run", "-d")] = False,
+    backup: Annotated[bool, typer.Option("--backup", "-b")] = False,
+    force: Annotated[bool, typer.Option("--force", "-f")] = False,
+    recursive: Annotated[bool, typer.Option("--recursive", "-r")] = False,
+    fail_fast: Annotated[bool, typer.Option("--fail-fast", "-F")] = False,
 ) -> None:
     if len(arguments) < 2:
         raise typer.Exit(2)
@@ -150,17 +161,17 @@ def convert_genres_command(
     ],
     from_separator: Annotated[
         str,
-        typer.Option("--from-separator", help="Source genre separator"),
+        typer.Option("--from-separator", "-s", help="Source genre separator"),
     ],
     genre_separator: Annotated[
         str,
-        typer.Option("--genre-separator", help="Target genre separator"),
+        typer.Option("--genre-separator", "-g", help="Target genre separator"),
     ] = ";",
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-    backup: Annotated[bool, typer.Option("--backup")] = False,
-    force: Annotated[bool, typer.Option("--force")] = False,
-    recursive: Annotated[bool, typer.Option("--recursive")] = False,
-    fail_fast: Annotated[bool, typer.Option("--fail-fast")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", "-d")] = False,
+    backup: Annotated[bool, typer.Option("--backup", "-b")] = False,
+    force: Annotated[bool, typer.Option("--force", "-f")] = False,
+    recursive: Annotated[bool, typer.Option("--recursive", "-r")] = False,
+    fail_fast: Annotated[bool, typer.Option("--fail-fast", "-F")] = False,
 ) -> None:
     if not from_separator or not from_separator.strip():
         raise typer.Exit(2)

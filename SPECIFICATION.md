@@ -336,6 +336,13 @@ Do not implement an option unless its behavior is clearly defined and
 tested. In particular, `--id3-version` must not silently convert
 versions during ordinary edits.
 
+Frequently used options must have one-character shortcuts derived from the
+long-option words: `--output-format/-f`, `--dry-run/-d`, `--backup/-b`,
+`--force/-f`, `--recursive/-r`, `--fail-fast/-F`,
+`--allow-duplicate/-a`, `--value/-v`, `--from-separator/-s`, and
+`--genre-separator/-g`. `show` may retain `--json/-j` as a compatibility
+shortcut. Shortcuts need only be unique within their command.
+
 ### Exit codes
 
 ```text

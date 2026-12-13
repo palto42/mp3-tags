@@ -167,3 +167,52 @@ def test_convert_genres_cli_dry_run_and_fail_fast(tmp_path: Path) -> None:
         ["convert-genres", str(tmp_path), "--from-separator", "/", "--fail-fast"],
     )
     assert batch.exit_code in (1, 4, 5)
+
+
+def test_short_option_aliases(mp3_v4: Path) -> None:
+    from mutagen.id3 import ID3
+
+    json_format = runner.invoke(app, ["show", str(mp3_v4), "-f", "json"])
+    assert json_format.exit_code == 0
+    assert '"id3_version"' in json_format.stdout
+
+    json_compat = runner.invoke(app, ["show", str(mp3_v4), "-j"])
+    assert json_compat.exit_code == 0
+    assert '"id3_version"' in json_compat.stdout
+
+    dry_run = runner.invoke(app, ["set", str(mp3_v4), "title", "Dry", "-d"])
+    assert dry_run.exit_code == 0
+
+    backup = runner.invoke(app, ["set", str(mp3_v4), "title", "Backup", "-b"])
+    assert backup.exit_code == 0
+    forced_backup = runner.invoke(app, ["set", str(mp3_v4), "title", "Force", "-b", "-f"])
+    assert forced_backup.exit_code == 0
+
+    add_duplicate = runner.invoke(
+        app,
+        ["add", str(mp3_v4), "genre", "Electronic", "-a"],
+    )
+    assert add_duplicate.exit_code == 0
+    remove_value = runner.invoke(
+        app,
+        ["remove", str(mp3_v4), "genre", "-v", "Electronic"],
+    )
+    assert remove_value.exit_code == 0
+    assert "TCON" in ID3(mp3_v4)
+
+    tag = ID3(mp3_v4)
+    tag["TCON"] = type(tag["TCON"])(encoding=3, text=["Rock/Jazz"])
+    tag.save(mp3_v4)
+    converted = runner.invoke(
+        app,
+        ["convert-genres", str(mp3_v4), "-s", "/", "-g", "|"],
+    )
+    assert converted.exit_code == 0
+    assert ID3(mp3_v4)["TCON"].text == ["Rock|Jazz"]
+
+
+def test_fail_fast_shortcut(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.mp3"
+    bad.write_bytes(b"not mp3")
+    result = runner.invoke(app, ["set", str(bad), "title", "Bad", "-F"])
+    assert result.exit_code == 5
