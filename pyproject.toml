@@ -87,6 +87,9 @@ branch = true
 source = ["src"]
 omit = ["*/__main__.py"]
 
+[tool.uv]
+exclude-newer = "2026-12-13T15:46:00Z"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
