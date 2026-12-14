@@ -2,6 +2,7 @@
 
 ![python version](https://img.shields.io/badge/python-3.12+-blue.svg)
 [![Commit activity](https://img.shields.io/github/commit-activity/m/palto42/mp3-tags)](https://img.shields.io/github/commit-activity/m/palto42/mp3-tags)
+[![CI status](https://img.shields.io/github/actions/workflow/status/palto42/mp3-tags/ci.yml?branch=main&label=CI)](https://github.com/palto42/mp3-tags/actions/workflows/ci.yml?query=branch%3Amain)
 [![License](https://img.shields.io/github/license/palto42/mp3-tags)](https://img.shields.io/github/license/palto42/mp3-tags)
 
 `mp3-tags` safely inspects and modifies ID3 metadata in MP3 files. It uses
